@@ -15,6 +15,35 @@ File input dibaca dari folder aplikasi meskipun terminal dibuka dari folder lain
 4. Klik baris algoritma untuk melihat rute, muatan tiap motor, dan diagram arah.
 5. **Simpan hasil JSON** untuk mengekspor hasil. **Buka folder data** untuk dataset lain
    dengan `locations.csv`, `vehicles.csv`, dan `distance_matrix.csv` yang sesuai.
+6. Buka tab **Animasi algoritma** untuk demonstrasi pencarian berdampingan.
+
+### Animasi untuk presentasi
+
+Pada tab **Animasi algoritma**, tekan **Mulai**. Gunakan **Jeda**, **Langkah →**,
+**Ulangi**, pengatur kecepatan, atau **Hasil akhir**. Pilih 3 pelanggan untuk pohon
+yang lebih sederhana, atau 4 untuk lebih banyak cabang. Demo default memakai
+C3, C4, C8, C9 dan jarak dari matriks asli. Ini memperlihatkan pencarian urutan
+untuk satu kelompok; seluruh pembagian dua kendaraan tetap dijalankan lewat
+**Jalankan optimasi** pada tab hasil.
+
+Kuning menandai jalur aktif, biru muda simpul yang sudah diperiksa, merah bertanda
+silang cabang yang dipangkas, merah pucat turunannya yang tidak dikunjungi, dan
+hijau rute optimal. Pohon menunjukkan urutan pelanggan; sisi kembali ke depot
+termasuk dalam perhitungan jarak dan dijelaskan saat rute lengkap.
+
+Narasi tiap langkah menunjukkan biaya saat ini, patokan terbaik, dan batas bawah
+yang menyebabkan pruning. Gerakan mundur ke percabangan dijelaskan saat pencarian
+beralih ke pilihan berikutnya. Patokan awal greedy ditampilkan sebagai langkah
+tersendiri. Kedua panel memainkan satu peristiwa per ketukan; durasi animasi
+bukan pengukuran waktu algoritma. Panel yang selesai lebih dulu menunggu.
+
+Jejak direkam langsung dari `search_route` di `cvrp_solver.py`, yaitu fungsi yang
+juga dipakai optimasi CVRP utama. Tidak ada percabangan atau hasil yang dibuat-buat.
+Pada contoh default, Brute Force mengunjungi 65 simpul dan menyelesaikan 24 urutan;
+pruning mengunjungi 34 simpul, menyelesaikan 3 urutan, dan memangkas 16 cabang.
+Keduanya menghasilkan 1.724,82 m untuk kelompok contoh ini (bukan total dua motor).
+
+Pengujian: **`python -m unittest -v test_search_animation.py`**.
 
 Implementasi terdapat di `cvrp_solver.py`, antarmuka di `app.py`.
 Model: tepat dua kendaraan, satu depot, pelanggan tidak dipecah, setiap pelanggan

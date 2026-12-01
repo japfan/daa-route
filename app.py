@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from cvrp_solver import load_dataset, solve, Cancelled
 from road_map import RoadMap, RoadNetwork
+from search_animation import SearchAnimation
 
 BASE = Path(__file__).resolve().parent
 LABELS = {"brute_force": "Brute Force", "pruning": "Backtracking with Pruning"}
@@ -63,6 +64,9 @@ class App(tk.Tk):
         result_tab, data_tab = ttk.Frame(self.notebook, padding=12), ttk.Frame(self.notebook, padding=12)
         self.notebook.add(result_tab, text=" Hasil & visualisasi ")
         self.notebook.add(data_tab, text=" Data pelanggan ")
+        self.animation = SearchAnimation(self.notebook)
+        self.notebook.add(self.animation, text=" Animasi algoritma ")
+        self.notebook.bind('<<NotebookTabChanged>>', self.tab_changed)
         self.comparison = ttk.Treeview(result_tab, columns=("algorithm", "distance", "time", "states", "pruned"), show="headings", height=2)
         for key, title, width in [("algorithm", "Algoritma", 235), ("distance", "Total jarak", 120),
                                   ("time", "Waktu", 100), ("states", "Simpul dikunjungi", 145), ("pruned", "Cabang dipangkas", 145)]:
@@ -90,6 +94,10 @@ class App(tk.Tk):
         self.load(BASE)
         self.after(100, self.poll)
 
+    def tab_changed(self, event=None):
+        if self.notebook.select() != str(self.animation):
+            self.animation.pause()
+
     def choose_folder(self):
         folder = filedialog.askdirectory(initialdir=self.folder, title="Pilih folder berisi tiga CSV input")
         if folder:
@@ -102,6 +110,7 @@ class App(tk.Tk):
             messagebox.showerror("Data gagal dimuat", str(exc))
             return
         self.folder, self.data = folder, data
+        self.animation.set_data(data)
         self.results.clear()
         self.selected = None
         self.comparison.delete(*self.comparison.get_children())

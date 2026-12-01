@@ -63,13 +63,80 @@ def load_dataset(folder):
                    [r["Vehicle_ID"] for r in vehicles], capacities, distances)
 
 
+def search_route(data, members, algorithm="brute_force", cancel=None, stats=None, trace=None):
+    """Cari tur satu kelompok. trace merekam peristiwa nyata untuk playback edukasi."""
+    if algorithm not in ("brute_force", "pruning"):
+        raise ValueError("Algoritma tidak dikenal.")
+    members = tuple(members)
+    if len(set(members)) != len(members) or any(i <= 0 or i >= len(data.ids) for i in members):
+        raise ValueError("Anggota rute harus indeks pelanggan unik.")
+    d = data.distances
+    if stats is None:
+        stats = {"states": 0, "pruned": 0, "complete_routes": 0}
+    def checkpoint():
+        if cancel is not None and cancel.is_set():
+            raise Cancelled()
+    def emit(kind, path, remaining=(), cost=0.0, bound=None):
+        if trace is not None:
+            trace({"kind": kind, "path": tuple(path), "remaining": tuple(remaining),
+                   "cost": cost, "bound": bound, "best": best,
+                   "best_path": tuple(best_route or ()),
+                   "states": stats["states"], "pruned": stats["pruned"],
+                   "complete_routes": stats["complete_routes"]})
+    checkpoint()
+    best, best_route = math.inf, None
+    emit("start", [0], members)
+    if algorithm == "pruning":
+        remaining, route, last, cost = list(members), [0], 0, 0.0
+        while remaining:
+            nxt = min(remaining, key=lambda j: d[last][j])
+            cost += d[last][nxt]
+            route.append(nxt)
+            remaining.remove(nxt)
+            last = nxt
+        best, best_route = cost + d[last][0], route + [0]
+        emit("seed", best_route, cost=best)
+
+    def visit(last, remaining, cost, path):
+        nonlocal best, best_route
+        stats["states"] += 1
+        if stats["states"] % 2048 == 0:
+            checkpoint()
+        if not remaining:
+            stats["complete_routes"] += 1
+            total = cost + d[last][0]
+            improved = total < best
+            if improved:
+                best, best_route = total, path + [0]
+            emit("improve" if improved else "complete", path, cost=total)
+            return
+        bound = None
+        if algorithm == "pruning":
+            # Batas bawah relaksasi sisi keluar, aman juga untuk graf berarah.
+            bound = cost + min(d[last][j] for j in remaining)
+            for j in remaining:
+                bound += min([d[j][0]] + [d[j][k] for k in remaining if k != j])
+            if bound > best + 1e-9:
+                stats["pruned"] += 1
+                emit("prune", path, remaining, cost, bound)
+                return
+        emit("visit", path, remaining, cost, bound)
+        candidates = sorted(remaining, key=lambda j: d[last][j]) if algorithm == "pruning" else remaining
+        for nxt in candidates:
+            visit(nxt, tuple(j for j in remaining if j != nxt),
+                  cost + d[last][nxt], path + [nxt])
+
+    visit(0, members, 0.0, [0])
+    emit("done", best_route, cost=best)
+    return best, best_route
+
+
 def solve(data, algorithm="brute_force", cancel=None, progress=None):
     if algorithm not in ("brute_force", "pruning"):
         raise ValueError("Algoritma tidak dikenal.")
     started = time.perf_counter()
     n = len(data.ids) - 1
     full = (1 << n) - 1
-    d = data.distances
     stats = {"states": 0, "pruned": 0, "complete_routes": 0, "partitions": 0}
     def checkpoint():
         if cancel is not None and cancel.is_set():
@@ -92,46 +159,7 @@ def solve(data, algorithm="brute_force", cancel=None, progress=None):
         if not mask:
             continue
         members = tuple(i + 1 for i in range(n) if mask & (1 << i))
-        best = math.inf
-        best_route = None
-        if algorithm == "pruning":
-            # Rute greedy hanya menjadi batas atas awal; hasil tetap eksak.
-            remaining, route, last, cost = list(members), [0], 0, 0.0
-            while remaining:
-                nxt = min(remaining, key=lambda j: d[last][j])
-                cost += d[last][nxt]
-                route.append(nxt)
-                remaining.remove(nxt)
-                last = nxt
-            best, best_route = cost + d[last][0], route + [0]
-
-        def visit(last, remaining, cost, path):
-            nonlocal best, best_route
-            stats["states"] += 1
-            if stats["states"] % 2048 == 0:
-                checkpoint()
-            if not remaining:
-                stats["complete_routes"] += 1
-                total = cost + d[last][0]
-                if total < best:
-                    best, best_route = total, path + [0]
-                return
-            if algorithm == "pruning":
-                # Setiap node tersisa wajib memiliki satu sisi keluar menuju
-                # node tersisa lain atau depot. Relaksasi ini boleh membentuk
-                # siklus, sehingga tidak pernah melebihkan biaya penyelesaian.
-                bound = min(d[last][j] for j in remaining)
-                for j in remaining:
-                    bound += min([d[j][0]] + [d[j][k] for k in remaining if k != j])
-                if cost + bound > best + 1e-9:
-                    stats["pruned"] += 1
-                    return
-            candidates = sorted(remaining, key=lambda j: d[last][j]) if algorithm == "pruning" else remaining
-            for nxt in candidates:
-                visit(nxt, tuple(j for j in remaining if j != nxt),
-                      cost + d[last][nxt], path + [nxt])
-
-        visit(0, members, 0.0, [0])
+        best, best_route = search_route(data, members, algorithm, cancel, stats)
         routes[mask] = (best, best_route)
     best_total, best_pair = math.inf, None
     for pair in partitions:
