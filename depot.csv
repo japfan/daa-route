@@ -1,0 +1,2 @@
+ID,Nama,Jenis,Latitude,Longitude,Demand_paket,Sumber_koordinat,Osm_id,Kecamatan,Tanggal_ambil_osm,Status_verifikasi,Sumber_demand,Catatan_osm
+D0,Depot,Depot,-7.562004782169092,110.83625688993138,0,Diberikan pengguna (belum dicocokkan ke OSM),way/554232929,,2026-11-23,SEBAGIAN,-,"Titik di dalam bangunan OSM way/554232929 (tanpa nama, building=yes). Di dalam polygon relation/9687063 Surakarta (admin_level 5)"

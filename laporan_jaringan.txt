@@ -1,0 +1,9 @@
+Waktu proses: 2026-11-24T03:55:57
+Versi OSMnx: 2.2.0
+Jumlah titik: 11 (termasuk depot)
+Hasil geocode batas wilayah: Surakarta, Kecamatan Pasar Kliwon, Central Java, Indonesia
+Titik terjauh dari depot: 2589 m (garis lurus); radius unduhan graf: 3588 m
+Graf: 11977 node diunduh, 10810 node di komponen terhubung kuat terbesar
+Nilai NaN pada matriks: 0 (NaN = tidak ada jalur; harus 0)
+Diagonal semua nol: True
+Selisih terbesar |d(A,B) - d(B,A)|: 62.7 m (>0 wajar karena jalan satu arah)

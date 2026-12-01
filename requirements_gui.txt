@@ -1,0 +1,2 @@
+# Cache bitmap untuk interaksi peta yang ringan.
+Pillow>=10.0
