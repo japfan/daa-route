@@ -302,12 +302,20 @@ class RoadMap(tk.Canvas):
         self.itemconfigure(self.bitmap_item, image=self.photo)
 
     def redraw(self):
+        if self.pending is not None:
+            self.after_cancel(self.pending)
         self.pending = None
         self.delete("map")
         self.bitmap_item = None
         self.bitmap = None
         w, h = self.winfo_width(), self.winfo_height()
         self.viewport = (w, h)
+        if self.data is None:
+            self.itemconfigure('controls', state='hidden')
+            self.create_text(w/2, h/2, text='Belum ada dataset\nKlik Buka folder data untuk menampilkan peta dan lokasi.',
+                             justify='center', fill='#64748b', font=('Segoe UI', 12), tags='map')
+            return
+        self.itemconfigure('controls', state='normal')
         if self.network is None:
             self.create_text(w/2, h/2, text="Peta jalan belum tersedia.\nButuh road_network.graphml dan locations_with_road_nodes.csv yang sesuai.", justify="center", fill="#64748b", tags="map")
             self.tag_raise("controls")
@@ -401,3 +409,9 @@ class RoadMap(tk.Canvas):
         self.create_line(15, h-13, 15+length, h-13, fill="#475569", width=2, tags="map")
         self.create_text(20+length, h-13, text=f"≈ {meters} m", anchor="w", fill="#475569", font=("Segoe UI", 8), tags="map")
         self.tag_raise("controls")
+
+    def destroy(self):
+        if self.pending is not None:
+            self.after_cancel(self.pending)
+            self.pending = None
+        super().destroy()

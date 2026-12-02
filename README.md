@@ -13,8 +13,9 @@ python -m pip install -r requirements_gui.txt
 python app.py
 ```
 
-Dataset Surakarta dimuat otomatis dari `data/surakarta/`. Untuk dataset lain,
-gunakan tombol **Buka folder data** di GUI.
+Aplikasi dibuka dalam keadaan kosong. Klik **Buka folder data** dan pilih dataset,
+misalnya `data/surakarta/` atau `data/uns_dummy/`. Optimasi dan tab animasi aktif
+setelah dataset berhasil dimuat. Pilihan dataset tidak disimpan saat aplikasi ditutup.
 
 Dataset tambahan siap pakai: **`data/uns_dummy/`**, berisi 10 pelanggan dummy
 sekitar UNS Kentingan, 49 paket, dua motor, matriks jarak jalan, dan peta offline.

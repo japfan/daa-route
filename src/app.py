@@ -9,7 +9,7 @@ from .cvrp_solver import load_dataset, solve, Cancelled
 from .road_map import RoadMap, RoadNetwork
 from .search_animation import SearchAnimation
 
-BASE = Path(__file__).resolve().parents[1] / 'data' / 'surakarta'
+DATA_ROOT = Path(__file__).resolve().parents[1] / 'data'
 LABELS = {"brute_force": "Brute Force", "pruning": "Backtracking with Pruning"}
 COLORS = ("#2563eb", "#e87918")
 
@@ -26,7 +26,7 @@ class App(tk.Tk):
         self.busy = False
         self.cancel = threading.Event()
         self.events = queue.Queue()
-        self.folder = BASE
+        self.folder = None
         self.map_generation = 0
         style = ttk.Style(self)
         style.theme_use("clam")
@@ -46,16 +46,16 @@ class App(tk.Tk):
         self.load_button = ttk.Button(bar, text="Buka folder data", command=self.choose_folder)
         self.load_button.pack(side="left")
         self.mode = tk.StringVar(value="Bandingkan keduanya")
-        self.selector = ttk.Combobox(bar, textvariable=self.mode, state="readonly", width=30,
+        self.selector = ttk.Combobox(bar, textvariable=self.mode, state="disabled", width=30,
                                      values=("Bandingkan keduanya", *LABELS.values()))
         self.selector.pack(side="left", padx=10)
-        self.run_button = ttk.Button(bar, text="Jalankan optimasi", command=self.start)
+        self.run_button = ttk.Button(bar, text="Jalankan optimasi", command=self.start, state="disabled")
         self.run_button.pack(side="left")
         self.stop_button = ttk.Button(bar, text="Batalkan", command=self.cancel.set, state="disabled")
         self.stop_button.pack(side="left", padx=10)
         self.export_button = ttk.Button(bar, text="Simpan hasil JSON", command=self.export, state="disabled")
         self.export_button.pack(side="right")
-        self.summary = tk.StringVar()
+        self.summary = tk.StringVar(value="Belum ada dataset")
         ttk.Label(outer, textvariable=self.summary, font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(16, 4))
         self.source = tk.StringVar()
         ttk.Label(outer, textvariable=self.source, style="Sub.TLabel").pack(anchor="w")
@@ -66,6 +66,7 @@ class App(tk.Tk):
         self.notebook.add(data_tab, text=" Data pelanggan ")
         self.animation = SearchAnimation(self.notebook)
         self.notebook.add(self.animation, text=" Animasi algoritma ")
+        self.notebook.tab(self.animation, state='disabled')
         self.notebook.bind('<<NotebookTabChanged>>', self.tab_changed)
         self.comparison = ttk.Treeview(result_tab, columns=("algorithm", "distance", "time", "states", "pruned"), show="headings", height=2)
         for key, title, width in [("algorithm", "Algoritma", 235), ("distance", "Total jarak", 120),
@@ -74,7 +75,7 @@ class App(tk.Tk):
             self.comparison.column(key, width=width, anchor="w")
         self.comparison.pack(fill="x")
         self.comparison.bind("<<TreeviewSelect>>", self.select_result)
-        self.route_text = tk.StringVar(value="Klik Jalankan optimasi untuk menghitung rute terbaik.")
+        self.route_text = tk.StringVar(value="Pilih folder dataset melalui tombol Buka folder data.")
         ttk.Label(result_tab, textvariable=self.route_text, justify="left", font=("Segoe UI", 10), wraplength=1000).pack(anchor="w", pady=10)
         self.canvas = RoadMap(result_tab)
         self.canvas.pack(fill="both", expand=True)
@@ -87,19 +88,19 @@ class App(tk.Tk):
         ttk.Label(data_tab, text="Input: locations.csv, vehicles.csv, distance_matrix.csv.\nDemand simulasi; verifikasi lokasi pada dataset awal masih sebagian.", style="Sub.TLabel").pack(anchor="w", pady=12)
         self.progress = ttk.Progressbar(outer, mode="determinate")
         self.progress.pack(fill="x")
-        self.status = tk.StringVar(value="Siap.")
+        self.status = tk.StringVar(value="Pilih dataset untuk memulai.")
         ttk.Label(outer, textvariable=self.status, style="Sub.TLabel", wraplength=1080).pack(anchor="w", pady=(6, 0))
         self.selected = None
         self.protocol("WM_DELETE_WINDOW", self.close)
-        self.load(BASE)
-        self.after(100, self.poll)
+        self.canvas.schedule()
+        self.poll_timer = self.after(100, self.poll)
 
     def tab_changed(self, event=None):
         if self.notebook.select() != str(self.animation):
             self.animation.pause()
 
     def choose_folder(self):
-        folder = filedialog.askdirectory(initialdir=self.folder, title="Pilih folder berisi tiga CSV input")
+        folder = filedialog.askdirectory(initialdir=self.folder or DATA_ROOT, title="Pilih folder berisi tiga CSV input")
         if folder:
             self.load(Path(folder))
 
@@ -111,6 +112,9 @@ class App(tk.Tk):
             return
         self.folder, self.data = folder, data
         self.animation.set_data(data)
+        self.notebook.tab(self.animation, state='normal')
+        self.run_button.configure(state='normal')
+        self.selector.configure(state='readonly')
         self.results.clear()
         self.selected = None
         self.comparison.delete(*self.comparison.get_children())
@@ -206,7 +210,7 @@ class App(tk.Tk):
                             self.status.set("Selesai. Kedua algoritma menghasilkan jarak optimal yang sama. Waktu adalah satu kali eksekusi, bukan rata-rata benchmark.")
         except queue.Empty:
             pass
-        self.after(100, self.poll)
+        self.poll_timer = self.after(100, self.poll)
 
     def select_result(self, event=None):
         selection = self.comparison.selection()
@@ -234,6 +238,7 @@ class App(tk.Tk):
 
     def close(self):
         self.cancel.set()
+        self.after_cancel(self.poll_timer)
         self.destroy()
 
 

@@ -78,25 +78,25 @@ class SearchPane(ttk.Frame):
         self.best.set('Jarak terbaik sementara: '+value)
         self.path.set(('Rute terbaik: ' if kind == 'done' else 'Cabang: ')+' → '.join(self.data.ids[i] for i in e['path']))
         if kind == 'start':
-            text, badge = 'Mulai dari depot. Cari urutan terbaik untuk kelompok yang sama.', 'SIAP — tekan Mulai atau Langkah'
+            text, badge = 'Mulai dari depot. Cari urutan terbaik untuk kelompok yang sama.', 'SIAP: tekan Mulai atau Langkah'
         elif kind == 'seed':
             text = f"Greedy memberi patokan awal {e['best']:,.2f} m. Ini belum dianggap optimal."
             badge = 'BUAT PATOKAN AWAL'
         elif kind == 'prune':
             text = f"Batas minimum total {e['bound']:,.2f} m > patokan {e['best']:,.2f} m. Cabang dan turunannya dilewati."
-            badge = 'PANGKAS — berhenti di cabang ini'
+            badge = 'PANGKAS: berhenti di cabang ini'
         elif kind in ('complete', 'improve'):
             text = f"Rute lengkap + kembali ke depot = {e['cost']:,.2f} m. "
             text += 'Simpan sebagai patokan baru.' if kind == 'improve' else 'Patokan tetap.'
-            badge = 'TERBAIK BARU' if kind == 'improve' else 'RUTE LENGKAP — coba urutan berikutnya'
+            badge = 'TERBAIK BARU' if kind == 'improve' else 'RUTE LENGKAP: coba urutan berikutnya'
         elif kind == 'done':
             text, badge = 'Rute optimal ditemukan. Panel ini selesai; tidak ada langkah tersisa.', 'Selesai'
         elif self.algorithm == 'pruning':
             text = f"Biaya saat ini {e['cost']:,.2f} m. Batas minimum total {e['bound']:,.2f} m masih ≤ patokan. Lanjutkan."
-            badge = 'PERLUAS — masih mungkin lebih baik'
+            badge = 'PERLUAS: masih mungkin lebih baik'
         else:
             text = f"Biaya saat ini {e['cost']:,.2f} m. Teruskan sampai lengkap; tidak memakai pemangkasan biaya."
-            badge = 'PERLUAS — periksa semua urutan'
+            badge = 'PERLUAS: periksa semua urutan'
         if kind == 'visit' and self.index:
             previous = self.events[self.index-1]
             old = previous['path']

@@ -14,7 +14,7 @@ Windows). Untuk preview peta yang ringan, gunakan **`python -m pip install -r re
 fallback vektor. Tidak perlu mengunduh ulang jalan.
 File input dibaca dari `data/surakarta/` meskipun terminal dibuka dari folder lain.
 
-1. Buka aplikasi; data bawaan otomatis dimuat.
+1. Buka aplikasi dalam keadaan kosong, lalu klik **Buka folder data** dan pilih dataset.
 2. Pilih **Bandingkan keduanya** atau satu algoritma, lalu **Jalankan optimasi**.
 3. Lihat total jarak, waktu, simpul pencarian, dan cabang yang dipangkas.
 4. Klik baris algoritma untuk melihat rute, muatan tiap motor, dan diagram arah.
