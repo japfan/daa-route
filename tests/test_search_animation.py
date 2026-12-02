@@ -67,7 +67,7 @@ class TraceTests(unittest.TestCase):
         self.assertIsNone(view.timer)
         view.finish()
         self.assertEqual(view.cursor, view.limit())
-        self.assertIn('Hasil sama', view.summary.get())
+        self.assertTrue(view.summary.get().startswith('Selesai:'))
         for pane in view.panes.values():
             self.assertEqual(pane.events[pane.index]['kind'], 'done')
         view.reset()

@@ -177,7 +177,7 @@ class RoadNetwork:
 class RoadMap(tk.Canvas):
     def __init__(self, parent):
         super().__init__(parent, bg="#eef1eb", highlightthickness=1,
-                         highlightbackground="#d8dfd8", height=280, cursor="fleur")
+                         highlightbackground="#e1e5eb", height=280, cursor="fleur")
         self.network = self.data = self.result = None
         self.scale = 0.25
         self.center = (0, 0)
@@ -202,9 +202,9 @@ class RoadMap(tk.Canvas):
         self.bind("<MouseWheel>", lambda e: self.zoom(1.35 if e.delta > 0 else 1/1.35, e.x, e.y))
         self.bind("<Button-4>", lambda e: self.zoom(1.35, e.x, e.y))
         self.bind("<Button-5>", lambda e: self.zoom(1/1.35, e.x, e.y))
-        controls = tk.Frame(self, bg="white", padx=3, pady=3)
+        controls = tk.Frame(self, bg="white", padx=5, pady=4, highlightthickness=1, highlightbackground="#e1e5eb")
         for label, callback in [("+", lambda: self.zoom(1.5)), ("−", lambda: self.zoom(1/1.5)), ("Semua titik", self.fit)]:
-            tk.Button(controls, text=label, command=callback, relief="flat", bg="white", fg="#172033", font=("Segoe UI", 10, "bold"), cursor="hand2").pack(side="left")
+            tk.Button(controls, text=label, command=callback, relief="flat", bg="white", fg="#172033", font=("Segoe UI", 10), padx=8, activebackground="#f0f3f8", cursor="hand2").pack(side="left")
         self.create_window(12, 12, window=controls, anchor="nw", tags="controls")
         self.route_filter = tk.StringVar(value='Semua motor')
         self.route_selector = ttk.Combobox(controls, textvariable=self.route_filter, width=13,
@@ -311,10 +311,12 @@ class RoadMap(tk.Canvas):
         w, h = self.winfo_width(), self.winfo_height()
         self.viewport = (w, h)
         if self.data is None:
+            self.configure(background='#ffffff')
             self.itemconfigure('controls', state='hidden')
-            self.create_text(w/2, h/2, text='Belum ada dataset\nKlik Buka folder data untuk menampilkan peta dan lokasi.',
+            self.create_text(w/2, h/2, text='Pilih dataset untuk menampilkan peta\nGunakan tombol Buka folder data di kanan atas.',
                              justify='center', fill='#64748b', font=('Segoe UI', 12), tags='map')
             return
+        self.configure(background='#eef1eb')
         self.itemconfigure('controls', state='normal')
         if self.network is None:
             self.create_text(w/2, h/2, text="Peta jalan belum tersedia.\nButuh road_network.graphml dan locations_with_road_nodes.csv yang sesuai.", justify="center", fill="#64748b", tags="map")
@@ -401,7 +403,6 @@ class RoadMap(tk.Canvas):
             self.create_rectangle(x-22, y-33, x+22, y-15, fill="white", outline="#d8dfd8", tags=("map", "world", tag))
             self.create_text(x, y-24, text=ident, fill=color, font=("Segoe UI", 9, "bold"), tags=("map", "world", tag))
             self.tag_bind(tag, "<Button-1>", lambda e, index=i: self.tooltip.set(f"{self.data.ids[index]} · {self.data.names[index]} · {self.data.demands[index]} paket"))
-        self.create_text(w-15, 20, text="SURAKARTA  /  OSM OFFLINE", anchor="ne", fill="#53654f", font=("Segoe UI", 10, "bold"), tags="map")
         self.create_rectangle(0, h-25, w, h, fill="#ffffff", outline="", tags="map")
         self.create_text(w-10, h-13, text="© OpenStreetMap contributors · ODbL", anchor="e", fill="#64748b", font=("Segoe UI", 8), tags="map")
         meters = 100 if self.scale >= 0.4 else 500

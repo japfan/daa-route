@@ -26,15 +26,15 @@ def build_demo(data, count=4):
 
 class SearchPane(ttk.Frame):
     def __init__(self, parent, algorithm):
-        super().__init__(parent, padding=8)
+        super().__init__(parent, padding=14, style='Border.TFrame')
         self.algorithm, self.data, self.events = algorithm, None, []
         self.index, self.members = 0, ()
         name = 'Brute Force' if algorithm == 'brute_force' else 'Backtracking + Pruning'
-        ttk.Label(self, text=name, foreground='#2563eb' if algorithm == 'brute_force' else '#7c3aed', font=('Segoe UI', 14, 'bold')).pack(anchor='w')
+        ttk.Label(self, text=name, foreground='#202733', font=('Segoe UI', 12, 'bold')).pack(anchor='w')
         self.counters, self.best = tk.StringVar(), tk.StringVar()
         ttk.Label(self, textvariable=self.counters, font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(4, 0))
         ttk.Label(self, textvariable=self.best).pack(anchor='w', pady=3)
-        self.canvas = tk.Canvas(self, bg='white', highlightthickness=1, highlightbackground='#dbe3ee', height=150)
+        self.canvas = tk.Canvas(self, bg='white', highlightthickness=1, highlightbackground='#e1e5eb', height=170)
         self.canvas.pack(fill='both', expand=True)
         self.canvas.bind('<Configure>', lambda e: self.draw())
         self.path, self.reason = tk.StringVar(), tk.StringVar()
@@ -78,25 +78,25 @@ class SearchPane(ttk.Frame):
         self.best.set('Jarak terbaik sementara: '+value)
         self.path.set(('Rute terbaik: ' if kind == 'done' else 'Cabang: ')+' → '.join(self.data.ids[i] for i in e['path']))
         if kind == 'start':
-            text, badge = 'Mulai dari depot. Cari urutan terbaik untuk kelompok yang sama.', 'SIAP: tekan Mulai atau Langkah'
+            text, badge = 'Mulai dari depot. Cari urutan terbaik untuk kelompok yang sama.', 'Siap'
         elif kind == 'seed':
             text = f"Greedy memberi patokan awal {e['best']:,.2f} m. Ini belum dianggap optimal."
-            badge = 'BUAT PATOKAN AWAL'
+            badge = 'Patokan awal'
         elif kind == 'prune':
             text = f"Batas minimum total {e['bound']:,.2f} m > patokan {e['best']:,.2f} m. Cabang dan turunannya dilewati."
-            badge = 'PANGKAS: berhenti di cabang ini'
+            badge = 'Pangkas cabang'
         elif kind in ('complete', 'improve'):
             text = f"Rute lengkap + kembali ke depot = {e['cost']:,.2f} m. "
             text += 'Simpan sebagai patokan baru.' if kind == 'improve' else 'Patokan tetap.'
-            badge = 'TERBAIK BARU' if kind == 'improve' else 'RUTE LENGKAP: coba urutan berikutnya'
+            badge = 'Rute terbaik baru' if kind == 'improve' else 'Rute lengkap'
         elif kind == 'done':
             text, badge = 'Rute optimal ditemukan. Panel ini selesai; tidak ada langkah tersisa.', 'Selesai'
         elif self.algorithm == 'pruning':
             text = f"Biaya saat ini {e['cost']:,.2f} m. Batas minimum total {e['bound']:,.2f} m masih ≤ patokan. Lanjutkan."
-            badge = 'PERLUAS: masih mungkin lebih baik'
+            badge = 'Perluas cabang'
         else:
             text = f"Biaya saat ini {e['cost']:,.2f} m. Teruskan sampai lengkap; tidak memakai pemangkasan biaya."
-            badge = 'PERLUAS: periksa semua urutan'
+            badge = 'Perluas cabang'
         if kind == 'visit' and self.index:
             previous = self.events[self.index-1]
             old = previous['path']
@@ -148,18 +148,18 @@ class SearchPane(ttk.Frame):
 class SearchAnimation(ttk.Frame):
     def __init__(self, parent):
         super().__init__(parent)
-        self.viewport = tk.Canvas(self, bg='#f1f5f9', highlightthickness=0)
+        self.viewport = tk.Canvas(self, bg='#ffffff', highlightthickness=0)
         scrollbar = ttk.Scrollbar(self, orient='vertical', command=self.viewport.yview)
         scrollbar.pack(side='right', fill='y')
         self.viewport.configure(yscrollcommand=scrollbar.set)
         self.viewport.pack(side='left', fill='both', expand=True)
-        body = self.body = ttk.Frame(self.viewport, padding=8)
+        body = self.body = ttk.Frame(self.viewport, padding=16)
         window = self.viewport.create_window(0, 0, window=body, anchor='nw')
         self.viewport.bind('<Configure>', lambda e: self.viewport.itemconfigure(window, width=e.width))
         body.bind('<Configure>', lambda e: self.viewport.configure(scrollregion=self.viewport.bbox('all')))
         self.data, self.timer, self.cursor, self.traces, self.running = None, None, 0, {}, False
-        ttk.Label(body, text='Lihat prosesnya, bukan hanya rute akhirnya', font=('Segoe UI', 13, 'bold')).pack(anchor='w')
-        ttk.Label(body, text='Mulai di D0. Turun satu tingkat = pilih satu pelanggan berikutnya. Ikuti jalur kuning, lalu baca alasan di bawah panel.', style='Sub.TLabel', wraplength=1060).pack(anchor='w')
+        ttk.Label(body, text='Animasi pencarian', font=('Segoe UI', 13, 'bold')).pack(anchor='w')
+        ttk.Label(body, text='Setiap tingkat menambah satu pelanggan. Jalur kuning menunjukkan cabang yang sedang diperiksa.', style='Sub.TLabel', wraplength=1060).pack(anchor='w')
         self.description = tk.StringVar(value='Data belum dimuat.')
         ttk.Label(body, textvariable=self.description, wraplength=1060).pack(anchor='w', pady=(2, 5))
         controls = ttk.Frame(body)
@@ -169,7 +169,7 @@ class SearchAnimation(ttk.Frame):
         self.example = ttk.Combobox(controls, textvariable=self.count, values=('3', '4'), width=3, state='readonly')
         self.example.pack(side='left', padx=(5, 8))
         self.example.bind('<<ComboboxSelected>>', lambda e: self.prepare())
-        self.play_button = ttk.Button(controls, text='Mulai', command=self.toggle)
+        self.play_button = ttk.Button(controls, text='Mulai', style='Primary.TButton', command=self.toggle)
         self.play_button.pack(side='left')
         ttk.Button(controls, text='Langkah →', command=self.single_step).pack(side='left', padx=5)
         ttk.Button(controls, text='Ulangi', command=self.reset).pack(side='left')
@@ -185,7 +185,7 @@ class SearchAnimation(ttk.Frame):
         row.rowconfigure(0, weight=1)
         self.panes = {a: SearchPane(row, a) for a in ('brute_force', 'pruning')}
         for col, pane in enumerate(self.panes.values()):
-            pane.grid(row=0, column=col, sticky='nsew')
+            pane.grid(row=0, column=col, sticky='nsew', padx=(0, 6) if col == 0 else (6, 0))
         self.summary = tk.StringVar()
         ttk.Label(body, textvariable=self.summary, wraplength=1060, font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(5, 2))
         ttk.Label(body, text='Demo satu kelompok pelanggan, bukan seluruh pembagian 2 motor. Jejak memakai fungsi pencarian asli.\nSatu ketukan = satu peristiwa. Durasi playback bukan waktu eksekusi algoritma.', style='Sub.TLabel', wraplength=1060).pack(anchor='w')
@@ -279,7 +279,7 @@ class SearchAnimation(ttk.Frame):
             pane.show(self.cursor)
         if self.cursor >= self.limit() and self.traces:
             a, b = [self.traces[k][-1] for k in ('brute_force', 'pruning')]
-            self.summary.set(f"Selesai: jarak keduanya {a['best']:,.2f} m. Brute Force {a['states']} simpul; pruning {b['states']} simpul, {b['pruned']} cabang dipangkas. Hasil sama, usaha berbeda.")
+            self.summary.set(f"Selesai: jarak keduanya {a['best']:,.2f} m. Brute Force {a['states']} simpul; pruning {b['states']} simpul, {b['pruned']} cabang dipangkas.")
         else:
             self.summary.set(f"Ketukan {self.cursor}/{self.limit()} · Panel yang selesai lebih dulu menunggu. Gunakan Jeda dan Langkah untuk menjelaskan tiap cabang.")
 
