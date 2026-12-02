@@ -1,0 +1,2 @@
+ID,Nama,Jenis,Latitude,Longitude,Demand_paket,Sumber_koordinat,Osm_id,Kecamatan,Tanggal_ambil_osm,Status_verifikasi,Sumber_demand,Catatan_osm
+D0,Depot dummy sekitar UNS,Depot,-7.5621285,110.8552376,0,SIMULASI: dipilih pada node jalan snapshot OSM sekitar UNS Kentingan,,,,BELUM,-,Node jaringan jalan 11178078104; bukan identitas bangunan/alamat pelanggan; akses lapangan belum diverifikasi

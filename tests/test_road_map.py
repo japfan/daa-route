@@ -3,13 +3,49 @@ from pathlib import Path
 import unittest
 import tkinter as tk
 from types import SimpleNamespace
-from cvrp_solver import load_dataset
-from road_map import RoadNetwork, RoadMap, Image
+from src.cvrp_solver import load_dataset, solve
+from src.road_map import RoadNetwork, RoadMap, Image, direction_arrows, separate_route_paths, offset_polyline
 
 
 class MapTests(unittest.TestCase):
+    def test_shared_roads_separate_in_same_and_opposite_directions(self):
+        road = [(0, 0), (100, 0)]
+        for second in (road, road[::-1]):
+            result = separate_route_paths([[[road]], [[second]]])
+            first, other = result[0][0], result[1][0]
+            self.assertAlmostEqual(abs(first[0][1]-other[0][1]), 12)
+            self.assertEqual(first[-1][0] > first[0][0], True)
+            self.assertEqual(other[-1][0] > other[0][0], second[-1][0] > second[0][0])
+        self.assertEqual(road, [(0, 0), (100, 0)])
+        # Perjalanan pulang di ruas sama pada motor yang sama juga terpisah.
+        result = separate_route_paths([[[road], [road[::-1]]]])
+        self.assertNotEqual(result[0][0][0][1], result[0][1][0][1])
+        # Ruas yang tidak dipakai bersama tetap pada geometri aslinya.
+        self.assertEqual(separate_route_paths([[[road]]]), [[road]])
+
+    def test_offset_bends_stay_bounded(self):
+        road = [(0, 0), (0, 0), (100, 0), (0.01, 0.001)]
+        shifted = offset_polyline(road, 6)
+        original = [road[0], road[2], road[3]]
+        import math
+        for a, b in zip(shifted, original):
+            self.assertTrue(all(math.isfinite(x) for x in a))
+            self.assertLessEqual(math.dist(a, b), 12.000001)
+
+    def test_arrow_orientation_spacing_and_duplicate_vertices(self):
+        for points, axis, sign in [([(0, 0), (300, 0)], 0, 1),
+                                   ([(300, 0), (0, 0)], 0, -1),
+                                   ([(0, 0), (0, 0), (0, 300)], 1, 1)]:
+            arrows = list(direction_arrows(points))
+            self.assertGreater(len(arrows), 2)
+            for tip, left, right in arrows:
+                base = (left[axis]+right[axis])/2
+                self.assertGreater((tip[axis]-base)*sign, 0)
+        self.assertEqual(list(direction_arrows([(0, 0), (0, 0)])), [])
+        self.assertEqual(list(direction_arrows([(0, 0), (5, 0)])), [])
+
     def test_all_directed_paths_match_matrix_and_endpoints(self):
-        folder = Path(__file__).parent
+        folder = Path(__file__).resolve().parents[1] / 'data' / 'surakarta'
         data = load_dataset(folder)
         network = RoadNetwork(folder, data)
         self.assertTrue(network.roads)
@@ -23,7 +59,7 @@ class MapTests(unittest.TestCase):
                     self.assertAlmostEqual(actual[1], expected[1], places=3)
 
     def test_mismatched_matrix_rejected(self):
-        folder = Path(__file__).parent
+        folder = Path(__file__).resolve().parents[1] / 'data' / 'surakarta'
         data = load_dataset(folder)
         matrix = [row[:] for row in data.distances]
         matrix[0][1] += 10
@@ -37,7 +73,7 @@ class MapTests(unittest.TestCase):
         canvas = RoadMap(root)
         canvas.pack(fill='both', expand=True)
         root.update()
-        folder = Path(__file__).parent
+        folder = Path(__file__).resolve().parents[1] / 'data' / 'surakarta'
         data = load_dataset(folder)
         canvas.set_data(data, RoadNetwork(folder, data))
         if canvas.pending:
@@ -69,6 +105,19 @@ class MapTests(unittest.TestCase):
         canvas.redraw()
         self.assertAlmostEqual(canvas.screen(world)[0], x)
         self.assertAlmostEqual(canvas.screen(world)[1], y)
+        canvas.result = solve(data, 'pruning')
+        canvas.redraw()
+        arrows = canvas.find_withtag('route_arrow')
+        self.assertGreater(len(arrows), 10)
+        for arrow in arrows:
+            self.assertIn('world', canvas.gettags(arrow))
+            self.assertIn(canvas.itemcget(arrow, 'outline'), ('#2563eb', '#e87918'))
+        canvas.route_filter.set('V1')
+        canvas.redraw()
+        self.assertTrue(canvas.find_withtag('vehicle_V1'))
+        self.assertFalse(canvas.find_withtag('vehicle_V2'))
+        for arrow in canvas.find_withtag('route_arrow'):
+            self.assertEqual(canvas.itemcget(arrow, 'outline'), '#2563eb')
 
 
 if __name__ == '__main__':

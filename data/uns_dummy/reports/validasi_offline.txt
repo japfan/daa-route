@@ -1,0 +1,27 @@
+[PASS] ID lokasi = D0, C1..C10 (urut, tanpa duplikat)
+[PASS] locations.csv konsisten dengan depot.csv dan customers.csv
+[PASS] Semua koordinat numerik
+[PASS] Lat/lon di rentang kasar sekitar Surakarta (BUKAN cek batas administratif)
+[PASS] Tidak ada koordinat duplikat
+[PASS] Jarak garis lurus terdekat antar titik: 142 m (WARN jika < 50 m)
+[WARN] Titik pelanggan terjauh dari depot: 1100 m garis lurus (WARN jika < 1500 m: sebaran sempit, perbedaan algoritma bisa tidak terlihat)
+[PASS] Demand pelanggan: bilangan bulat >= 1, tidak kosong
+[PASS] Kapasitas kendaraan terisi dan > 0
+[PASS] Demand terbesar (8) <= kapasitas satu kendaraan (30)
+[PASS] Total demand 49 > kapasitas 1 kendaraan 30 (syarat agar perlu >1 rute / benar-benar CVRP)
+[PASS] Total demand 49 <= total kapasitas 60 (solusi layak); rasio 82%
+[WARN] Osm_id belum diisi pada 11 titik (isi ID elemen OSM atau 'tidak ada')
+[WARN] Tanggal_ambil_osm belum diisi pada 11 titik
+[WARN] Kecamatan belum diisi pada 11 titik (isi dari sumber resmi)
+[WARN] 0 dari 11 titik berstatus SUDAH (BELUM / SEBAGIAN / SUDAH)
+[INFO] Titik dengan Osm_id bangunan: 0; berstatus 'tidak ada': 0
+[PASS] Matriks 11x11 dengan label sesuai
+[PASS] Tidak ada NaN pada matriks (0 NaN)
+[PASS] Diagonal matriks = 0
+[PASS] Semua jarak >= 0
+[PASS] Jarak jalan >= jarak garis lurus (dikurangi toleransi snap)
+[PASS] Jarak snap terbesar ke node jalan: 0 m (WARN jika > 100 m)
+[PASS] Setiap titik memiliki node jalan berbeda
+[INFO] Selisih asimetri terbesar: 27.0 m (wajar jika ada jalan satu arah)
+
+Ringkasan: PASS=18 WARN=5 FAIL=0

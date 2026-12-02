@@ -1,0 +1,89 @@
+{
+  "matrix_pairs_verified": 121,
+  "customers": 10,
+  "total_demand": 49,
+  "results": [
+    {
+      "algorithm": "brute_force",
+      "total_distance_m": 10082.199999999999,
+      "elapsed_s": 0.29213399999935064,
+      "states": 498694,
+      "pruned": 0,
+      "complete_routes": 183498,
+      "partitions": 530,
+      "routes": [
+        {
+          "vehicle": "V1",
+          "capacity": 30,
+          "load": 21,
+          "distance_m": 4904.329999999999,
+          "stops": [
+            "D0",
+            "C8",
+            "C5",
+            "C6",
+            "C7",
+            "C9",
+            "D0"
+          ]
+        },
+        {
+          "vehicle": "V2",
+          "capacity": 30,
+          "load": 28,
+          "distance_m": 5177.87,
+          "stops": [
+            "D0",
+            "C4",
+            "C3",
+            "C2",
+            "C1",
+            "C10",
+            "D0"
+          ]
+        }
+      ]
+    },
+    {
+      "algorithm": "pruning",
+      "total_distance_m": 10082.199999999999,
+      "elapsed_s": 0.0652141999999003,
+      "states": 34926,
+      "pruned": 21876,
+      "complete_routes": 1324,
+      "partitions": 530,
+      "routes": [
+        {
+          "vehicle": "V1",
+          "capacity": 30,
+          "load": 21,
+          "distance_m": 4904.329999999999,
+          "stops": [
+            "D0",
+            "C8",
+            "C5",
+            "C6",
+            "C7",
+            "C9",
+            "D0"
+          ]
+        },
+        {
+          "vehicle": "V2",
+          "capacity": 30,
+          "load": 28,
+          "distance_m": 5177.87,
+          "stops": [
+            "D0",
+            "C4",
+            "C3",
+            "C2",
+            "C1",
+            "C10",
+            "D0"
+          ]
+        }
+      ]
+    }
+  ]
+}

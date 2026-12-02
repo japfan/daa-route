@@ -6,6 +6,10 @@ Keluaran: PASS / WARN / FAIL per pemeriksaan. Kode keluar 1 jika ada FAIL.
 WARN = perlu keputusan/verifikasi manusia (mis. koordinat belum dicocokkan ke OSM).
 """
 import math, os, sys
+from _paths import ROOT, use_dataset
+
+DATA_DIR = use_dataset()
+
 import pandas as pd
 
 res = []

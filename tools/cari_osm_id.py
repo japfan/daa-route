@@ -13,9 +13,14 @@ Data OSM: (c) OpenStreetMap contributors, ODbL.
 """
 import datetime
 import math
+from _paths import ROOT, use_dataset
+
+DATA_DIR = use_dataset()
+
 import pandas as pd
 import geopandas as gpd
 import osmnx as ox
+ox.settings.cache_folder = str(ROOT / '.cache' / 'osmnx')
 from shapely.geometry import Point
 
 RADIUS_M = 60          # cari elemen sampai 60 m dari titik

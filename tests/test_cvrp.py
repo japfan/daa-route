@@ -5,7 +5,7 @@ from pathlib import Path
 import random
 import threading
 import unittest
-from cvrp_solver import Dataset, load_dataset, solve, Cancelled
+from src.cvrp_solver import Dataset, load_dataset, solve, Cancelled
 
 
 def oracle(data):
@@ -61,7 +61,7 @@ class SolverTests(unittest.TestCase):
                             self.verify(data, result)
 
     def test_real_dataset_agreement(self):
-        data = load_dataset(Path(__file__).parent)
+        data = load_dataset(Path(__file__).resolve().parents[1] / 'data' / 'surakarta')
         a, b = [solve(data, key) for key in ('brute_force', 'pruning')]
         for result in (a, b):
             self.verify(data, result)
@@ -73,7 +73,7 @@ class SolverTests(unittest.TestCase):
         event = threading.Event()
         event.set()
         with self.assertRaises(Cancelled):
-            solve(load_dataset(Path(__file__).parent), cancel=event)
+            solve(load_dataset(Path(__file__).resolve().parents[1] / 'data' / 'surakarta'), cancel=event)
 
     def test_infeasible_indivisible_demand(self):
         data = Dataset(['D', 'A', 'B', 'C'], [], [], [0, 4, 4, 4], ['V1', 'V2'], [6, 6],

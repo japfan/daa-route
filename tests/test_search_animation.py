@@ -3,14 +3,14 @@ import math
 from pathlib import Path
 import tkinter as tk
 import unittest
-from cvrp_solver import load_dataset, search_route
-from search_animation import build_demo, SearchAnimation
+from src.cvrp_solver import load_dataset, search_route
+from src.search_animation import build_demo, SearchAnimation
 
 
 class TraceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.data = load_dataset(Path(__file__).parent)
+        cls.data = load_dataset(Path(__file__).resolve().parents[1] / 'data' / 'surakarta')
 
     def test_demo_matches_exhaustive_oracle_and_skipped_subtrees(self):
         data = self.data

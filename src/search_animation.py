@@ -3,7 +3,7 @@ import itertools
 import math
 import tkinter as tk
 from tkinter import ttk
-from cvrp_solver import search_route
+from .cvrp_solver import search_route
 
 
 def build_demo(data, count=4):
@@ -90,7 +90,7 @@ class SearchPane(ttk.Frame):
             text += 'Simpan sebagai patokan baru.' if kind == 'improve' else 'Patokan tetap.'
             badge = 'TERBAIK BARU' if kind == 'improve' else 'RUTE LENGKAP — coba urutan berikutnya'
         elif kind == 'done':
-            text, badge = 'Rute optimal ditemukan. Panel ini selesai; tidak ada langkah tersisa.', 'SELESAI — hasil sama, usaha berbeda'
+            text, badge = 'Rute optimal ditemukan. Panel ini selesai; tidak ada langkah tersisa.', 'Selesai'
         elif self.algorithm == 'pruning':
             text = f"Biaya saat ini {e['cost']:,.2f} m. Batas minimum total {e['bound']:,.2f} m masih ≤ patokan. Lanjutkan."
             badge = 'PERLUAS — masih mungkin lebih baik'

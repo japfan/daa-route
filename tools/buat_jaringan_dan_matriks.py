@@ -15,8 +15,13 @@ Catatan penting:
 """
 import datetime
 import math
+from _paths import ROOT, use_dataset
+
+DATA_DIR = use_dataset()
+
 import pandas as pd
 import osmnx as ox
+ox.settings.cache_folder = str(ROOT / '.cache' / 'osmnx')
 import networkx as nx
 
 # ---- Parameter (ubah di sini, jangan di tengah kode) ----
@@ -111,5 +116,6 @@ log(f"Nilai NaN pada matriks: {n_nan} (NaN = tidak ada jalur; harus 0)")
 log(f"Diagonal semua nol: {bool((dist.values.diagonal() == 0).all())}")
 asim = (dist - dist.T).abs().max().max()
 log(f"Selisih terbesar |d(A,B) - d(B,A)|: {asim:.1f} m (>0 wajar karena jalan satu arah)")
-open("laporan_jaringan.txt", "w", encoding="utf-8").write("\n".join(lap))
-print("Selesai. Jalankan juga: python validasi_dataset.py")
+(DATA_DIR / "reports").mkdir(exist_ok=True)
+open(DATA_DIR / "reports" / "laporan_jaringan.txt", "w", encoding="utf-8").write("\n".join(lap))
+print("Selesai. Jalankan dari folder proyek: python tools/validasi_dataset.py")

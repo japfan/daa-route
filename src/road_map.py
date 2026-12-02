@@ -4,11 +4,91 @@ import heapq
 import math
 from pathlib import Path
 import tkinter as tk
+from tkinter import ttk
 import xml.etree.ElementTree as ET
 try:
     from PIL import Image, ImageDraw, ImageFont, ImageTk
 except ImportError:
     Image = None  # Fallback vektor untuk instalasi Python tanpa Pillow.
+
+
+def direction_arrows(points, spacing=85, offset=None, size=6):
+    """Segitiga berjarak piksel mengikuti arah polyline, termasuk vertex duplikat."""
+    segments = [(a, b, math.dist(a, b)) for a, b in zip(points, points[1:]) if a != b]
+    total = sum(length for _, _, length in segments)
+    if total < size*4:
+        return
+    target = min(total/2, spacing/2) if offset is None else min(total/2, offset)
+    travelled = 0.0
+    for a, b, length in segments:
+        while target <= travelled+length:
+            fraction = (target-travelled)/length
+            x, y = a[0]+(b[0]-a[0])*fraction, a[1]+(b[1]-a[1])*fraction
+            ux, uy = (b[0]-a[0])/length, (b[1]-a[1])/length
+            yield ((x+ux*size, y+uy*size),
+                   (x-ux*size-uy*size*.7, y-uy*size+ux*size*.7),
+                   (x-ux*size+uy*size*.7, y-uy*size-ux*size*.7))
+            target += spacing
+        travelled += length
+
+
+def offset_polyline(points, distance):
+    """Offset visual dalam piksel, dengan miter dibatasi pada tikungan tajam."""
+    points = [p for i, p in enumerate(points) if i == 0 or p != points[i-1]]
+    if len(points) < 2 or distance == 0:
+        return list(points)
+    normals = []
+    for a, b in zip(points, points[1:]):
+        length = math.dist(a, b)
+        normals.append((-(b[1]-a[1])/length, (b[0]-a[0])/length))
+    result = []
+    for i, (x, y) in enumerate(points):
+        a, b = normals[max(0, i-1)], normals[min(i, len(normals)-1)]
+        denominator = 1+a[0]*b[0]+a[1]*b[1]
+        if denominator < 1e-6:
+            nx, ny = b
+        else:
+            nx, ny = (a[0]+b[0])/denominator, (a[1]+b[1])/denominator
+        length = math.hypot(nx, ny)
+        if length > 2:
+            nx, ny = nx*2/length, ny*2/length
+        result.append((x+nx*distance, y+ny*distance))
+    return result
+
+
+def separate_route_paths(routes, gap=12):
+    """routes[vehicle][leg][road edge][point] -> polylines per leg.
+
+    Lane ditetapkan pada geometri edge yang sama, juga bila dilalui terbalik.
+    Hanya koordinat gambar yang bergeser; graf dan jarak tetap utuh.
+    """
+    users = {}
+    def identity(section):
+        shape = tuple(p for i, p in enumerate(section) if i == 0 or p != section[i-1])
+        reverse = shape[::-1]
+        key = min(shape, reverse)
+        return key, shape == key
+    for vehicle, legs in enumerate(routes):
+        for sections in legs:
+            for section in sections:
+                key, forward = identity(section)
+                if len(key) >= 2:
+                    users.setdefault(key, set()).add((vehicle, forward))
+    lanes = {key: {user: (rank-(len(group)-1)/2)*gap for rank, user in enumerate(sorted(group))}
+             for key, group in users.items()}
+    output = []
+    for vehicle, legs in enumerate(routes):
+        rendered_legs = []
+        for sections in legs:
+            points = []
+            for section in sections:
+                key, forward = identity(section)
+                shift = lanes.get(key, {}).get((vehicle, forward), 0)
+                shifted = offset_polyline(section, shift if forward else -shift)
+                points.extend(shifted)
+            rendered_legs.append(points)
+        output.append(rendered_legs)
+    return output
 
 
 class RoadNetwork:
@@ -62,6 +142,7 @@ class RoadNetwork:
             self.stops[ident] = node
         # Hitung sekali per sumber; cek bahwa rute peta memakai matriks yang sama.
         self.paths = {}
+        self.path_sections = {}
         for i, ident in enumerate(data.ids):
             source = self.stops[ident]
             dist, parents, heap = {source: 0.0}, {}, [(0.0, source)]
@@ -85,7 +166,8 @@ class RoadNetwork:
                     parent = parents[node]
                     edges.append(self.edges[parent][node][1])
                     node = parent
-                points = [point for edge in reversed(edges) for point in edge]
+                self.path_sections[ident, dest] = list(reversed(edges))
+                points = [point for edge in self.path_sections[ident, dest] for point in edge]
                 self.paths[ident, dest] = points or [self.nodes[source]]
 
     def project(self, lat, lon):
@@ -124,12 +206,19 @@ class RoadMap(tk.Canvas):
         for label, callback in [("+", lambda: self.zoom(1.5)), ("−", lambda: self.zoom(1/1.5)), ("Semua titik", self.fit)]:
             tk.Button(controls, text=label, command=callback, relief="flat", bg="white", fg="#172033", font=("Segoe UI", 10, "bold"), cursor="hand2").pack(side="left")
         self.create_window(12, 12, window=controls, anchor="nw", tags="controls")
+        self.route_filter = tk.StringVar(value='Semua motor')
+        self.route_selector = ttk.Combobox(controls, textvariable=self.route_filter, width=13,
+                                           values=('Semua motor',), state='readonly')
+        self.route_selector.pack(side='left', padx=6)
+        self.route_selector.bind('<<ComboboxSelected>>', lambda e: self.schedule())
         self.tooltip = tk.StringVar(value="Geser peta • Scroll untuk zoom • Klik titik untuk detail")
         self.hint = tk.Label(self, textvariable=self.tooltip, bg="white", fg="#475569", padx=9, pady=5, font=("Segoe UI", 9))
         self.create_window(12, 56, window=self.hint, anchor="nw", tags="controls")
 
     def set_data(self, data, network):
         self.data, self.network, self.result = data, network, None
+        self.route_selector.configure(values=('Semua motor', *data.vehicles))
+        self.route_filter.set('Semua motor')
         self.tooltip.set("Geser peta • Scroll untuk zoom • Klik titik untuk detail")
         self.fit()
 
@@ -262,16 +351,33 @@ class RoadMap(tk.Canvas):
             self.bitmap_item = self.create_image(0, 0, anchor="nw", tags="map")
             self.preview_background()
         assignments = {}
+        route_arrows = []
         if self.result:
-            for color, route in zip(("#2563eb", "#e87918"), self.result["routes"]):
+            visible_routes = [(index, route) for index, route in enumerate(self.result['routes'])
+                              if self.route_filter.get() in ('Semua motor', route['vehicle'])]
+            sections = [[[[self.screen(p) for p in section]
+                          for section in self.network.path_sections[a, b]]
+                         for a, b in zip(route['stops'], route['stops'][1:])]
+                        for _, route in visible_routes]
+            separated = separate_route_paths(sections)
+            for (index, route), legs in zip(visible_routes, separated):
+                color = ('#2563eb', '#e87918')[index]
                 assignments.update({i: color for i in route["stops"][1:-1]})
-                for a, b in zip(route["stops"], route["stops"][1:]):
-                    points = self.network.paths[a, b]
+                for leg, points in enumerate(legs):
                     if len(points) < 2:
                         continue
-                    flat = [c for p in points for c in self.screen(p)]
+                    flat = [c for p in points for c in p]
                     self.create_line(*flat, fill="white", width=7, capstyle="round", joinstyle="round", tags=("map", "world"))
-                    self.create_line(*flat, fill=color, width=4, arrow=tk.LAST, capstyle="round", joinstyle="round", tags=("map", "world"))
+                    self.create_line(*flat, fill=color, width=4, capstyle="round", joinstyle="round", tags=("map", "world", 'route_line', 'vehicle_'+route['vehicle']))
+                    for triangle in direction_arrows(list(zip(flat[::2], flat[1::2])), offset=30+(leg*19)%55):
+                        x, y = triangle[0]
+                        if -15 <= x <= w+15 and -15 <= y <= h+15:
+                            route_arrows.append((triangle, color))
+        # Panah diulang sepanjang rute, di atas semua garis, agar tidak tertutup
+        # garis motor lain atau marker yang menutupi ujung sebuah leg.
+        for triangle, color in route_arrows:
+            self.create_polygon(*[c for p in triangle for c in p], fill='white', outline=color, width=2,
+                                tags=('map', 'world', 'route_arrow'))
         for i, ident in enumerate(self.data.ids):
             position = self.network.project(*self.data.coordinates[i])
             x, y = self.screen(position)

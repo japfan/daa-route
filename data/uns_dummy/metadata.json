@@ -1,0 +1,32 @@
+{
+  "area": "Sekitar UNS Kentingan, Surakarta; persebaran simulasi, bukan batas resmi kampus",
+  "seed_demand": 44,
+  "total_demand": 49,
+  "graph_source": "data\\surakarta\\road_network.graphml",
+  "graph_sha256": "dae29f3e5b382a876b36c3d73059e9a2c97092e1bb49be5df891619e55151f9a",
+  "graph_created_date": "2026-11-24 03:57:18",
+  "graph_created_with": "OSMnx 2.2.0",
+  "network_type": "drive",
+  "fresh_download": false,
+  "node_ids": {
+    "D0": "11178078104",
+    "C1": "6857117921",
+    "C2": "1706026680",
+    "C3": "7353391671",
+    "C4": "5197984082",
+    "C5": "5197986179",
+    "C6": "5183183173",
+    "C7": "5198116538",
+    "C8": "5194262762",
+    "C9": "9462916870",
+    "C10": "1706058727"
+  },
+  "campus_reference": "https://uns.ac.id/en/about-uns/university-profile/",
+  "coordinate_reference": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/001027",
+  "limitations": [
+    "Koordinat pelanggan/depot dan demand adalah simulasi.",
+    "Jaringan drive tidak menjamin akses sepeda motor atau izin masuk kampus.",
+    "Lokasi berada pada node jalan sehingga snap 0 m; bukan alamat pelanggan nyata.",
+    "Graf disalin dari snapshot proyek, bukan unduhan OSM terbaru."
+  ]
+}
