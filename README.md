@@ -1,79 +1,75 @@
-# Rute Solo
+# Optimasi Rute Pengiriman
 
-Aplikasi GUI untuk membandingkan **Brute Force** dan **Backtracking with Pruning**
-pada pengiriman paket dengan dua motor. Dilengkapi peta jalan offline dan animasi
-proses pencarian.
+GUI light mode untuk membandingkan Brute Force dan Backtracking + Pruning pada
+ACVRP dua kendaraan. Mesin pencarian Python mengikuti urutan kontrol
+`reference/ACVRP_Solver.java`, termasuk definisi `nodesExplored`.
 
 ## Menjalankan
 
-Klik dua kali **Jalankan_GUI.bat**, atau jalankan dari folder proyek:
+Klik `run.bat`, atau:
 
 ```powershell
 python -m pip install -r requirements_gui.txt
 python app.py
 ```
 
-Aplikasi dibuka dalam keadaan kosong. Klik **Buka folder data** dan pilih dataset,
-misalnya `data/surakarta/` atau `data/uns_dummy/`. Optimasi dan tab animasi aktif
-setelah dataset berhasil dimuat. Pilihan dataset tidak disimpan saat aplikasi ditutup.
+Aplikasi dimulai kosong. Ada dua jenis input:
 
-Dataset tambahan siap pakai: **`data/uns_dummy/`**, berisi 10 pelanggan dummy
-sekitar UNS Kentingan, 49 paket, dua motor, matriks jarak jalan, dan peta offline.
-Pilih folder tersebut lewat **Buka folder data**. Lihat [catatan dataset UNS](data/uns_dummy/README.md).
+- **Excel penelitian**: buka `reference/Dataset_VRP_Surakarta_v3.xlsx`. Angka
+  matriks dibaca langsung tanpa pembulatan. Gunakan ini untuk validasi penelitian.
+- **Buka folder data**: dataset CSV, misalnya `data/surakarta` atau `data/uns_dummy`.
+  CSV Surakarta memiliki presisi berbeda dari workbook; hasilnya tidak disebut
+  sebagai validasi benchmark Excel.
 
-## Struktur folder
+## Animasi
 
-```text
-daa-route/
-├── app.py                     # Pembuka aplikasi
-├── Jalankan_GUI.bat            # Pembuka untuk Windows
-├── requirements_gui.txt
-├── src/                       # Kode aplikasi
-│   ├── app.py                 # GUI utama
-│   ├── cvrp_solver.py         # Algoritma optimasi
-│   ├── road_map.py            # Peta, rute, dan panah
-│   └── search_animation.py    # Animasi algoritma
-├── data/
-│   └── surakarta/             # CSV, graf jalan, dan bukti OSM
-│       └── reports/           # Laporan jaringan dan validasi
-├── tools/                     # Pembuatan dan pemeriksaan dataset
-│   ├── buat_jaringan_dan_matriks.py
-│   ├── cari_osm_id.py
-│   └── validasi_dataset.py
-├── tests/                     # Pengujian algoritma, peta, dan animasi
-├── docs/
-│   └── PANDUAN.md             # Penjelasan lengkap dan asal data
-└── .cache/                    # Cache OSM dan arsip bytecode lama
+Buka tab **Animasi algoritma** setelah memilih input.
+
+- **Demo kecil** merekam event untuk 1–4 pelanggan pertama sesuai urutan input.
+  Kapasitas khusus demo dihitung agar pembagian dua kendaraan dapat diperlihatkan.
+  Caption menampilkan kapasitas tersebut. Workbook penelitian tidak diubah.
+  Gunakan Mulai, Jeda, Langkah, Ulangi, dan Hasil akhir. Pohon dapat digeser horizontal.
+- **Dataset lengkap** menjalankan seluruh pelanggan dengan kapasitas asli tanpa
+  merekam atau menggambar jutaan event. Tekan **Hitung lengkap**; dapat dibatalkan.
+  Sumber Excel atau CSV ditandai jelas.
+
+Kedua mode memakai mesin yang sama: bestDist = tak hingga; patokan pertama dari
+solusi lengkap; DFS urutan indeks; kapasitas dicek pada kedua metode. Pruning
+mengikuti Java: biaya state/anak/kembali depot, symmetry breaking, dan remaining
+capacity pada transisi V1 ke V2. Tidak ada Greedy atau lower bound sisi keluar.
+
+## Validasi terhadap Java
+
+Memerlukan JDK 11+ yang mendukung source-file launch (`java` pada PATH):
+
+```powershell
+python -B tools/validate_java_equivalence.py
 ```
 
-## Pengujian
+Tool menjalankan source Java dan Python pada workbook identik, lalu membandingkan
+rute, muatan, kapasitas, state, dan jarak pada presisi keluaran Java satu desimal.
+Angka hasil tidak di-hardcode. Laporan eksekusi baru tersimpan di
+`reports/research_validation.json`; benchmark lama tidak ditimpa.
 
 ```powershell
 python -B -m unittest discover -s tests -v
 ```
 
-## Pengolahan dataset
+## Struktur
 
-```powershell
-# Pemeriksaan offline dataset bawaan (khusus format Surakarta 10 pelanggan)
-python tools/validasi_dataset.py
+- `src/acvrp_java.py`: translasi mesin rekursi Java dan event tambahan.
+- `src/cvrp_solver.py`: model dataset, pembaca CSV, dan pembuka mesin pencarian.
+- `src/research_data.py`: pembaca workbook penelitian dengan standard library.
+- `src/search_animation.py`: playback dua kendaraan dan worker mode lengkap.
+- `src/app.py`, `src/theme.py`, `src/road_map.py`: GUI, tema, dan peta offline.
+- `src/optimization_job.py`: proses hitung terpisah untuk menjaga respons halaman peta.
+- `reference/`: salinan byte-identik Java/Excel beserta provenance dan hash.
+- `data/`: dataset CSV dan graf OSM; tidak diubah oleh validasi penelitian.
+- `tools/`: validasi Java serta pengolahan dataset.
+- `tests/`: oracle kecil, jejak, metrik, input, peta, dan lifecycle GUI.
+- `reports/`: hasil validasi baru.
+- `docs/PANDUAN.md`: detail implementasi dan batasan.
 
-# Memperbarui graf jalan dan matriks; memerlukan internet dan paket OSM
-python tools/buat_jaringan_dan_matriks.py
-
-# Mencari kandidat bangunan/wilayah OSM; memerlukan internet
-python tools/cari_osm_id.py
-```
-
-Untuk skrip OSM, pasang `osmnx pandas networkx scikit-learn shapely geopandas`.
-Gunakan `--data-dir "D:/folder/dataset"` untuk mengarahkan skrip ke dataset lain.
-CSV dan graf disimpan dalam folder dataset tersebut; laporan jaringan disimpan
-di subfolder `reports/`. Cache unduhan berada di `.cache/osmnx/`.
-
-Folder dataset GUI minimal berisi `locations.csv`, `vehicles.csv`, dan
-`distance_matrix.csv`. Peta memerlukan tambahan `road_network.graphml` serta
-`locations_with_road_nodes.csv` yang cocok. Simpan setiap dataset baru di subfolder
-sendiri, misalnya `data/dummy/`.
-
-Lihat [panduan lengkap](docs/PANDUAN.md) untuk format, algoritma, animasi,
-asal data, dan batasan penelitian.
+Dua kendaraan harus berkapasitas sama, sesuai model Java. Untuk pembuatan ulang
+peta, skrip OSM di `tools/` tetap menerima `--data-dir`. Paket tambahan OSM:
+`osmnx pandas networkx scikit-learn shapely geopandas`.

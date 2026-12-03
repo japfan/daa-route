@@ -5,10 +5,12 @@ import queue
 import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
-from .cvrp_solver import load_dataset, solve, Cancelled
+from .cvrp_solver import load_dataset
 from .road_map import RoadMap, RoadNetwork
 from .search_animation import SearchAnimation
+from .research_data import load_research_workbook, RESEARCH_WORKBOOK, MAP_ROUNDING_TOLERANCE
 from .theme import apply_theme, BG, BORDER, MUTED
+from .optimization_job import OptimizationJob
 
 DATA_ROOT = Path(__file__).resolve().parents[1] / 'data'
 LABELS = {"brute_force": "Brute Force", "pruning": "Backtracking with Pruning"}
@@ -25,7 +27,9 @@ class App(tk.Tk):
         self.data = None
         self.results = {}
         self.busy = False
-        self.cancel = threading.Event()
+        self.optimization_job = None
+        self.job_terminal_received = False
+        self.job_dead_seen = False
         self.events = queue.Queue()
         self.folder = None
         self.map_generation = 0
@@ -45,6 +49,8 @@ class App(tk.Tk):
         self.export_button.pack(side='right')
         self.load_button = ttk.Button(header, text='Buka folder data', command=self.choose_folder)
         self.load_button.pack(side='right', padx=(0, 8))
+        self.research_button = ttk.Button(header, text='Excel penelitian', command=self.choose_research)
+        self.research_button.pack(side='right', padx=(0, 8))
         ttk.Separator(self).pack(fill='x')
 
         outer = ttk.Frame(self, style='Page.TFrame', padding=(24, 14, 24, 12))
@@ -82,7 +88,7 @@ class App(tk.Tk):
         self.selector.pack(side='left')
         self.run_button = ttk.Button(toolbar, text='Jalankan optimasi', style='Primary.TButton', command=self.start, state='disabled')
         self.run_button.pack(side='left', padx=(10, 8))
-        self.stop_button = ttk.Button(toolbar, text='Batalkan', command=self.cancel.set, state='disabled')
+        self.stop_button = ttk.Button(toolbar, text='Batalkan', command=self.cancel_optimization, state='disabled')
         self.stop_button.pack(side='left')
         ttk.Label(toolbar, text='Jarak dalam meter', style='Sub.TLabel').pack(side='right')
 
@@ -161,6 +167,26 @@ class App(tk.Tk):
         except Exception as exc:
             messagebox.showerror("Data gagal dimuat", str(exc))
             return
+        self.accept_dataset(data, Path(folder))
+
+    def choose_research(self):
+        path = filedialog.askopenfilename(initialdir=RESEARCH_WORKBOOK.parent,
+                                          initialfile=RESEARCH_WORKBOOK.name,
+                                          title='Pilih workbook yang dipakai ACVRP_Solver.java',
+                                          filetypes=[('Excel workbook', '*.xlsx')])
+        if path:
+            self.load_research(path)
+
+    def load_research(self, path):
+        try:
+            data = load_research_workbook(path)
+        except Exception as exc:
+            messagebox.showerror('Workbook gagal dimuat', str(exc))
+            return
+        self.accept_dataset(data, Path(path).parent)
+        self.notebook.select(self.animation)
+
+    def accept_dataset(self, data, folder):
         self.folder, self.data = folder, data
         self.animation.set_data(data)
         self.notebook.tab(self.animation, state='normal')
@@ -175,6 +201,9 @@ class App(tk.Tk):
         self.summary.set(f"{len(data.ids)-1} pelanggan   •   {sum(data.demands)} paket   •   2 motor   •   Kapasitas: {' + '.join(map(str, data.capacities))} paket")
         self.dataset_name.set('Dataset: ' + Path(folder).name)
         self.source.set(str(folder))
+        if data.source_kind == 'xlsx':
+            self.dataset_name.set('Penelitian: '+Path(data.source_path).name)
+            self.source.set('Excel asli tanpa pembulatan ulang')
         self.metrics['customers'].set(str(len(data.ids)-1))
         self.metrics['demand'].set(str(sum(data.demands)))
         self.metrics['vehicles'].set(str(len(data.vehicles)))
@@ -188,7 +217,13 @@ class App(tk.Tk):
         generation = self.map_generation
         def load_map():
             try:
-                network = RoadNetwork(folder, data)
+                if data.source_kind == 'xlsx':
+                    # Peta memakai geometri snapshot yang sama. Toleransi hanya
+                    # untuk pencocokan visual matriks 1 desimal; solver tetap
+                    # memakai angka Excel persis, tidak memakai jarak graf.
+                    network = RoadNetwork(DATA_ROOT/'surakarta', data, matrix_tolerance=MAP_ROUNDING_TOLERANCE)
+                else:
+                    network = RoadNetwork(folder, data)
                 self.events.put(("map_loaded", (generation, network, None)))
             except Exception as exc:
                 self.events.put(("map_loaded", (generation, None, str(exc))))
@@ -199,33 +234,53 @@ class App(tk.Tk):
         if self.busy or self.data is None:
             return
         self.busy = True
-        self.cancel.clear()
         self.results.clear()
         self.selected = None
         self.comparison.delete(*self.comparison.get_children())
         self.route_text.set("Menghitung… hasil tiap algoritma akan muncul setelah selesai.")
         self.draw()
-        for button in (self.run_button, self.load_button, self.export_button):
+        for button in (self.run_button, self.load_button, self.research_button, self.export_button):
             button.configure(state="disabled")
         self.selector.configure(state="disabled")
         self.stop_button.configure(state="normal")
-        algorithms = list(LABELS) if self.mode.get() == "Bandingkan keduanya" else [k for k, v in LABELS.items() if v == self.mode.get()]
-        data = self.data
-        def worker():
-            try:
-                for algorithm in algorithms:
-                    self.events.put(("status", f"Menghitung {LABELS[algorithm]}…"))
-                    result = solve(data, algorithm, self.cancel,
-                                   lambda a, b: self.events.put(("progress", (a, b))))
-                    self.events.put(("result", result))
-                self.events.put(("done", None))
-            except Cancelled:
-                self.events.put(("cancelled", None))
-            except Exception as exc:
-                self.events.put(("error", str(exc)))
-        threading.Thread(target=worker, daemon=True).start()
+        self.progress.configure(mode='indeterminate')
+        self.progress.start(20)
+        algorithms = ['pruning','brute_force'] if self.mode.get() == "Bandingkan keduanya" else [k for k, v in LABELS.items() if v == self.mode.get()]
+        if self.optimization_job is not None:
+            self.optimization_job.close()
+        self.job_terminal_received = False
+        self.job_dead_seen = False
+        self.optimization_job = OptimizationJob(self.data, algorithms)
+        try:
+            self.optimization_job.start()
+        except Exception as exc:
+            self.events.put(('error',str(exc)))
+
+    def cancel_optimization(self):
+        if self.optimization_job is not None:
+            self.optimization_job.cancel.set()
+
+    def drain_optimization(self):
+        job = self.optimization_job
+        if job is None or job.closed:return
+        try:
+            while True:
+                event = job.events.get_nowait()
+                if event[0] in ('done','cancelled','error'):
+                    self.job_terminal_received = True
+                self.events.put(event)
+        except queue.Empty:
+            pass
+        if job.process.pid is not None and job.process.exitcode is not None and not self.job_terminal_received:
+            if self.job_dead_seen:
+                self.job_terminal_received = True
+                self.events.put(('error',f'Proses optimasi berhenti sebelum selesai (kode {job.process.exitcode}).'))
+            else:
+                self.job_dead_seen = True
 
     def poll(self):
+        self.drain_optimization()
+        latest_progress = None
         try:
             while True:
                 event, value = self.events.get_nowait()
@@ -239,8 +294,7 @@ class App(tk.Tk):
                 elif event == "status":
                     self.status.set(value)
                 elif event == "progress":
-                    self.progress["maximum"] = value[1]
-                    self.progress["value"] = value[0]
+                    latest_progress = value[0]
                 elif event == "result":
                     key = value["algorithm"]
                     self.results[key] = value
@@ -248,9 +302,15 @@ class App(tk.Tk):
                     self.comparison.selection_set(key)
                     self.show_result(key)
                 elif event in ("done", "cancelled", "error"):
+                    if self.optimization_job is not None:
+                        self.optimization_job.close()
+                        self.optimization_job = None
                     self.busy = False
                     self.run_button.configure(state="normal")
                     self.load_button.configure(state="normal")
+                    self.research_button.configure(state='normal')
+                    self.progress.stop()
+                    self.progress.configure(mode='determinate', value=0)
                     self.selector.configure(state="readonly")
                     self.stop_button.configure(state="disabled")
                     self.export_button.configure(state="normal" if self.results else "disabled")
@@ -266,6 +326,8 @@ class App(tk.Tk):
                             self.status.set("Selesai. Jarak optimal kedua algoritma sama. Waktu berdasarkan satu kali eksekusi.")
         except queue.Empty:
             pass
+        if self.busy and latest_progress is not None:
+            self.status.set(f'{latest_progress:,} state diproses. Menjalankan algoritma sesuai Java.')
         self.poll_timer = self.after(100, self.poll)
 
     def select_result(self, event=None):
@@ -281,7 +343,7 @@ class App(tk.Tk):
 
     def draw(self):
         self.canvas.result = self.results.get(self.selected)
-        self.canvas.fit()
+        self.canvas.schedule()
 
     def export(self):
         path = filedialog.asksaveasfilename(title="Simpan hasil optimasi", defaultextension=".json", initialfile="hasil_cvrp.json", filetypes=[("JSON", "*.json")])
@@ -293,7 +355,8 @@ class App(tk.Tk):
                 messagebox.showerror("Gagal menyimpan", str(exc))
 
     def close(self):
-        self.cancel.set()
+        if self.optimization_job is not None:
+            self.optimization_job.close()
         self.after_cancel(self.poll_timer)
         self.destroy()
 

@@ -106,7 +106,12 @@ class MapTests(unittest.TestCase):
         self.assertAlmostEqual(canvas.screen(world)[0], x)
         self.assertAlmostEqual(canvas.screen(world)[1], y)
         canvas.result = solve(data, 'pruning')
+        cached_bitmap = canvas.bitmap
+        center,scale=canvas.center,canvas.scale
         canvas.redraw()
+        if Image is not None:
+            self.assertIs(canvas.bitmap,cached_bitmap)
+        self.assertEqual((canvas.center,canvas.scale),(center,scale))
         arrows = canvas.find_withtag('route_arrow')
         self.assertGreater(len(arrows), 10)
         for arrow in arrows:
@@ -114,6 +119,8 @@ class MapTests(unittest.TestCase):
             self.assertIn(canvas.itemcget(arrow, 'outline'), ('#2563eb', '#e87918'))
         canvas.route_filter.set('V1')
         canvas.redraw()
+        if Image is not None:
+            self.assertIs(canvas.bitmap,cached_bitmap)
         self.assertTrue(canvas.find_withtag('vehicle_V1'))
         self.assertFalse(canvas.find_withtag('vehicle_V2'))
         for arrow in canvas.find_withtag('route_arrow'):

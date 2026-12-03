@@ -92,7 +92,7 @@ def separate_route_paths(routes, gap=12):
 
 
 class RoadNetwork:
-    def __init__(self, folder, data):
+    def __init__(self, folder, data, matrix_tolerance=0.021):
         root = ET.parse(Path(folder) / "road_network.graphml").getroot()
         ns = {"g": "http://graphml.graphdrawing.org/xmlns"}
         keys = {k.attrib["id"]: k.attrib["attr.name"] for k in root.findall("g:key", ns)}
@@ -159,7 +159,7 @@ class RoadNetwork:
                         heapq.heappush(heap, (new, v))
             for j, dest in enumerate(data.ids):
                 target = self.stops[dest]
-                if target not in dist or abs(dist[target]-data.distances[i][j]) > 0.021:
+                if target not in dist or abs(dist[target]-data.distances[i][j]) > matrix_tolerance:
                     raise ValueError("Matriks jarak berbeda dari graf jalan. Hitung ulang jaringan dan matriks.")
                 edges, node = [], target
                 while node != source:
@@ -185,6 +185,7 @@ class RoadMap(tk.Canvas):
         self.drag_start = None
         self.viewport = (1, 1)
         self.bitmap = self.photo = self.bitmap_item = None
+        self.bitmap_network = None
         self.bitmap_center = self.center
         self.bitmap_scale = self.scale
         self.bitmap_viewport = self.viewport
@@ -305,6 +306,19 @@ class RoadMap(tk.Canvas):
         if self.pending is not None:
             self.after_cancel(self.pending)
         self.pending = None
+        size = (self.winfo_width(), self.winfo_height())
+        cached = (self.bitmap is not None and self.bitmap_item is not None
+                  and self.bitmap_network is self.network
+                  and self.bitmap_viewport == size
+                  and self.bitmap_center == self.center
+                  and self.bitmap_scale == self.scale)
+        if cached:
+            self.delete('map_overlay')
+        elif not self.draw_background():
+            return
+        self.draw_overlays()
+
+    def draw_background(self):
         self.delete("map")
         self.bitmap_item = None
         self.bitmap = None
@@ -360,6 +374,11 @@ class RoadMap(tk.Canvas):
             self.bitmap_center, self.bitmap_scale, self.bitmap_viewport = self.center, self.scale, self.viewport
             self.bitmap_item = self.create_image(0, 0, anchor="nw", tags="map")
             self.preview_background()
+            self.bitmap_network = self.network
+        return True
+
+    def draw_overlays(self):
+        w,h=self.viewport
         assignments = {}
         route_arrows = []
         if self.result:
@@ -377,8 +396,8 @@ class RoadMap(tk.Canvas):
                     if len(points) < 2:
                         continue
                     flat = [c for p in points for c in p]
-                    self.create_line(*flat, fill="white", width=7, capstyle="round", joinstyle="round", tags=("map", "world"))
-                    self.create_line(*flat, fill=color, width=4, capstyle="round", joinstyle="round", tags=("map", "world", 'route_line', 'vehicle_'+route['vehicle']))
+                    self.create_line(*flat, fill="white", width=7, capstyle="round", joinstyle="round", tags=("map", "map_overlay", "world"))
+                    self.create_line(*flat, fill=color, width=4, capstyle="round", joinstyle="round", tags=("map", "map_overlay", "world", 'route_line', 'vehicle_'+route['vehicle']))
                     for triangle in direction_arrows(list(zip(flat[::2], flat[1::2])), offset=30+(leg*19)%55):
                         x, y = triangle[0]
                         if -15 <= x <= w+15 and -15 <= y <= h+15:
@@ -387,7 +406,7 @@ class RoadMap(tk.Canvas):
         # garis motor lain atau marker yang menutupi ujung sebuah leg.
         for triangle, color in route_arrows:
             self.create_polygon(*[c for p in triangle for c in p], fill='white', outline=color, width=2,
-                                tags=('map', 'world', 'route_arrow'))
+                                tags=('map', 'map_overlay', 'world', 'route_arrow'))
         for i, ident in enumerate(self.data.ids):
             position = self.network.project(*self.data.coordinates[i])
             x, y = self.screen(position)
@@ -396,19 +415,19 @@ class RoadMap(tk.Canvas):
             color = "#172033" if i == 0 else assignments.get(ident, "#536f86")
             if self.result:
                 sx, sy = self.screen(self.network.nodes[self.network.stops[ident]])
-                self.create_line(x, y, sx, sy, fill=color, dash=(3, 3), tags=("map", "world"))
+                self.create_line(x, y, sx, sy, fill=color, dash=(3, 3), tags=("map", "map_overlay", "world"))
             tag = "marker_"+ident
-            self.create_oval(x-12, y-12, x+12, y+12, fill=color, outline="white", width=2, tags=("map", "world", tag))
-            self.create_text(x, y, text="D" if i == 0 else str(i), fill="white", font=("Segoe UI", 9, "bold"), tags=("map", "world", tag))
-            self.create_rectangle(x-22, y-33, x+22, y-15, fill="white", outline="#d8dfd8", tags=("map", "world", tag))
-            self.create_text(x, y-24, text=ident, fill=color, font=("Segoe UI", 9, "bold"), tags=("map", "world", tag))
+            self.create_oval(x-12, y-12, x+12, y+12, fill=color, outline="white", width=2, tags=("map", "map_overlay", "world", tag))
+            self.create_text(x, y, text="D" if i == 0 else str(i), fill="white", font=("Segoe UI", 9, "bold"), tags=("map", "map_overlay", "world", tag))
+            self.create_rectangle(x-22, y-33, x+22, y-15, fill="white", outline="#d8dfd8", tags=("map", "map_overlay", "world", tag))
+            self.create_text(x, y-24, text=ident, fill=color, font=("Segoe UI", 9, "bold"), tags=("map", "map_overlay", "world", tag))
             self.tag_bind(tag, "<Button-1>", lambda e, index=i: self.tooltip.set(f"{self.data.ids[index]} · {self.data.names[index]} · {self.data.demands[index]} paket"))
-        self.create_rectangle(0, h-25, w, h, fill="#ffffff", outline="", tags="map")
-        self.create_text(w-10, h-13, text="© OpenStreetMap contributors · ODbL", anchor="e", fill="#64748b", font=("Segoe UI", 8), tags="map")
+        self.create_rectangle(0, h-25, w, h, fill="#ffffff", outline="", tags=('map', 'map_overlay'))
+        self.create_text(w-10, h-13, text="© OpenStreetMap contributors · ODbL", anchor="e", fill="#64748b", font=("Segoe UI", 8), tags=('map', 'map_overlay'))
         meters = 100 if self.scale >= 0.4 else 500
         length = meters*self.scale
-        self.create_line(15, h-13, 15+length, h-13, fill="#475569", width=2, tags="map")
-        self.create_text(20+length, h-13, text=f"≈ {meters} m", anchor="w", fill="#475569", font=("Segoe UI", 8), tags="map")
+        self.create_line(15, h-13, 15+length, h-13, fill="#475569", width=2, tags=('map', 'map_overlay'))
+        self.create_text(20+length, h-13, text=f"≈ {meters} m", anchor="w", fill="#475569", font=("Segoe UI", 8), tags=('map', 'map_overlay'))
         self.tag_raise("controls")
 
     def destroy(self):

@@ -1,4 +1,5 @@
 """Verifikasi terhadap oracle independen: permutasi penuh + semua titik pemisah."""
+from dataclasses import replace
 import itertools
 import math
 from pathlib import Path
@@ -47,21 +48,23 @@ class SolverTests(unittest.TestCase):
             for trial in range(3):
                 data = Dataset([f'N{i}' for i in range(n+1)], [], [],
                                [0]+[rng.randint(1, 4) for _ in range(n)],
-                               ['V1', 'V2'], [n+2, n+4],
+                               ['V1', 'V2'], [n+3, n+3],
                                [[rng.randint(0, 100) if i != j else 0 for j in range(n+1)] for i in range(n+1)])
                 expected = oracle(data)
                 for algorithm in ('brute_force', 'pruning'):
                     with self.subTest(n=n, trial=trial, algorithm=algorithm):
                         if math.isinf(expected):
-                            with self.assertRaises(ValueError):
-                                solve(data, algorithm)
+                            self.assertTrue(math.isinf(solve(data, algorithm)['total_distance_m']))
                         else:
                             result = solve(data, algorithm)
                             self.assertAlmostEqual(result['total_distance_m'], expected)
                             self.verify(data, result)
 
-    def test_real_dataset_agreement(self):
+    def test_loaded_dataset_subset_agreement(self):
         data = load_dataset(Path(__file__).resolve().parents[1] / 'data' / 'surakarta')
+        # Validasi dataset lengkap dilakukan lewat tools/validate_java_equivalence.py.
+        data = replace(data, ids=data.ids[:7], names=data.names[:7], coordinates=data.coordinates[:7],
+                       demands=data.demands[:7], distances=[row[:7] for row in data.distances[:7]])
         a, b = [solve(data, key) for key in ('brute_force', 'pruning')]
         for result in (a, b):
             self.verify(data, result)
@@ -79,8 +82,7 @@ class SolverTests(unittest.TestCase):
         data = Dataset(['D', 'A', 'B', 'C'], [], [], [0, 4, 4, 4], ['V1', 'V2'], [6, 6],
                        [[0 if i == j else 1 for j in range(4)] for i in range(4)])
         for algorithm in ('brute_force', 'pruning'):
-            with self.assertRaises(ValueError):
-                solve(data, algorithm)
+            self.assertTrue(math.isinf(solve(data, algorithm)['total_distance_m']))
 
 
 if __name__ == '__main__':

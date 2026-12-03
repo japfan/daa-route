@@ -1,0 +1,12 @@
+{
+  "requested_interval_ms": 20,
+  "samples": 124,
+  "median_ms": 20.034900000609923,
+  "p95_ms": 20.402500000272994,
+  "max_ms": 20.528299999568844,
+  "map_loaded": true,
+  "background_reused": true,
+  "gui_pid": 18604,
+  "worker_pid": 9128,
+  "note": "Uji respons GUI, bukan waktu penyelesaian solver. Job dibatalkan setelah durasi uji."
+}

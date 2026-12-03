@@ -1,0 +1,209 @@
+{
+  "workbook": "D:\\coding\\daa-route\\reference\\Dataset_VRP_Surakarta_v3.xlsx",
+  "java_source": "D:\\coding\\daa-route\\reference\\ACVRP_Solver.java",
+  "source_hashes": {
+    "D:\\coding\\daa-route\\reference\\Dataset_VRP_Surakarta_v3.xlsx": "c2d30829d5b4bafa0fa850da1ad03ad6bab4fc8529b592a79401936a9c70fa03",
+    "D:\\coding\\daa-route\\reference\\ACVRP_Solver.java": "ddbf8a67d0160e2a42db045db1a31be7f6aebc6cbd80a4a8e64072be7d87509e",
+    "C:\\Users\\WIN-11\\Downloads\\DAA_Project\\DAA_Project\\ACVRP_Solver.java": "ddbf8a67d0160e2a42db045db1a31be7f6aebc6cbd80a4a8e64072be7d87509e",
+    "C:\\Users\\WIN-11\\Downloads\\DAA_Project\\DAA_Project\\Dataset_VRP_Surakarta_v3.xlsx": "c2d30829d5b4bafa0fa850da1ad03ad6bab4fc8529b592a79401936a9c70fa03",
+    "C:\\Users\\WIN-11\\Downloads\\DAA_Project\\DAA_Project\\hasil_benchmark.txt": "4268692a81e46ffe4caded2370c1c037a62f56691202f26985910f57139d2700"
+  },
+  "protected_inputs_unchanged": true,
+  "comparison_precision": "Java prints distances with one decimal; routes, loads and states compared exactly.",
+  "python": {
+    "pruning": {
+      "algorithm": "pruning",
+      "engine": "ACVRP_Solver.java translation",
+      "total_distance_m": 9568.499999999998,
+      "elapsed_s": 1.4880946000012045,
+      "states": 2233507,
+      "complete_routes": 94087,
+      "pruned": 2211166,
+      "pruning_counts": {
+        "distance_entry": 0,
+        "symmetry": 257395,
+        "distance_child": 1916214,
+        "remaining_capacity": 3170,
+        "distance_return": 34387
+      },
+      "capacity_rejections": 414435,
+      "routes": [
+        {
+          "vehicle": "V1",
+          "capacity": 30,
+          "load": 21,
+          "distance_m": 1724.9,
+          "stops": [
+            "D0",
+            "C3",
+            "C4",
+            "C8",
+            "C9",
+            "D0"
+          ]
+        },
+        {
+          "vehicle": "V2",
+          "capacity": 30,
+          "load": 28,
+          "distance_m": 7843.599999999999,
+          "stops": [
+            "D0",
+            "C6",
+            "C7",
+            "C10",
+            "C2",
+            "C1",
+            "C5",
+            "D0"
+          ]
+        }
+      ]
+    },
+    "brute_force": {
+      "algorithm": "brute_force",
+      "engine": "ACVRP_Solver.java translation",
+      "total_distance_m": 9568.499999999998,
+      "elapsed_s": 15.473640099999102,
+      "states": 33546291,
+      "complete_routes": 8746560,
+      "pruned": 0,
+      "pruning_counts": {
+        "distance_entry": 0,
+        "symmetry": 0,
+        "distance_child": 0,
+        "remaining_capacity": 0,
+        "distance_return": 0
+      },
+      "capacity_rejections": 9677400,
+      "routes": [
+        {
+          "vehicle": "V1",
+          "capacity": 30,
+          "load": 21,
+          "distance_m": 1724.9,
+          "stops": [
+            "D0",
+            "C3",
+            "C4",
+            "C8",
+            "C9",
+            "D0"
+          ]
+        },
+        {
+          "vehicle": "V2",
+          "capacity": 30,
+          "load": 28,
+          "distance_m": 7843.599999999999,
+          "stops": [
+            "D0",
+            "C6",
+            "C7",
+            "C10",
+            "C2",
+            "C1",
+            "C5",
+            "D0"
+          ]
+        }
+      ]
+    }
+  },
+  "java": {
+    "pruning": {
+      "total_distance_m": 9568.5,
+      "states": 2233507,
+      "elapsed_ms": 71.97,
+      "routes": [
+        {
+          "vehicle": "V1",
+          "stops": [
+            "D0",
+            "C3",
+            "C4",
+            "C8",
+            "C9",
+            "D0"
+          ],
+          "load": 21,
+          "capacity": 30,
+          "distance_m": 1724.9
+        },
+        {
+          "vehicle": "V2",
+          "stops": [
+            "D0",
+            "C6",
+            "C7",
+            "C10",
+            "C2",
+            "C1",
+            "C5",
+            "D0"
+          ],
+          "load": 28,
+          "capacity": 30,
+          "distance_m": 7843.6
+        }
+      ]
+    },
+    "brute_force": {
+      "total_distance_m": 9568.5,
+      "states": 33546291,
+      "elapsed_ms": 473.88,
+      "routes": [
+        {
+          "vehicle": "V1",
+          "stops": [
+            "D0",
+            "C3",
+            "C4",
+            "C8",
+            "C9",
+            "D0"
+          ],
+          "load": 21,
+          "capacity": 30,
+          "distance_m": 1724.9
+        },
+        {
+          "vehicle": "V2",
+          "stops": [
+            "D0",
+            "C6",
+            "C7",
+            "C10",
+            "C2",
+            "C1",
+            "C5",
+            "D0"
+          ],
+          "load": 28,
+          "capacity": 30,
+          "distance_m": 7843.6
+        }
+      ]
+    }
+  },
+  "checks": {
+    "pruning": {
+      "states": true,
+      "total_at_java_print_precision": true,
+      "routes": true,
+      "loads": true,
+      "capacities": true,
+      "route_distances_at_java_print_precision": true
+    },
+    "brute_force": {
+      "states": true,
+      "total_at_java_print_precision": true,
+      "routes": true,
+      "loads": true,
+      "capacities": true,
+      "route_distances_at_java_print_precision": true
+    }
+  },
+  "java_stdout": "Berhasil auto-load 'D:\\coding\\daa-route\\reference\\Dataset_VRP_Surakarta_v3.xlsx' (10 pelanggan, kapasitas 30 paket/motor)\n\n=== Backtracking + Pruning ===\nV1 Rute  : D0 -> C3 -> C4 -> C8 -> C9 -> D0\nV1 Muatan: 21 / 30 paket | Jarak: 1724.9 m\nV2 Rute  : D0 -> C6 -> C7 -> C10 -> C2 -> C1 -> C5 -> D0\nV2 Muatan: 28 / 30 paket | Jarak: 7843.6 m\nTotal Jarak   : 9568.5 m (9.568 km)\nNodes Explored: 2,233,507 state\nWaktu Eksekusi: 71.97 ms\n\n=== Brute Force (Tanpa Pruning) ===\nV1 Rute  : D0 -> C3 -> C4 -> C8 -> C9 -> D0\nV1 Muatan: 21 / 30 paket | Jarak: 1724.9 m\nV2 Rute  : D0 -> C6 -> C7 -> C10 -> C2 -> C1 -> C5 -> D0\nV2 Muatan: 28 / 30 paket | Jarak: 7843.6 m\nTotal Jarak   : 9568.5 m (9.568 km)\nNodes Explored: 33,546,291 state\nWaktu Eksekusi: 473.88 ms\n\n=== Ringkasan Perbandingan ===\nSelisih Jarak Optimal : 0.00 m (identik = valid eksak)\nReduksi Search Space  : 93.3420% state dipangkas\nPercepatan (Speedup)  : 6.58x lebih cepat\n",
+  "passed": true
+}
